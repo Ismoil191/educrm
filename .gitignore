@@ -1,0 +1,29 @@
+# Секреты — никогда в репозиторий
+.env
+.env.*
+!.env.example
+mcp-server/.env
+
+# Зависимости и сборка
+node_modules/
+.next/
+out/
+build/
+dist/
+mcp-server/dist/
+
+# Vercel / Supabase локальные файлы
+.vercel
+supabase/.temp/
+supabase/.branches/
+
+# Тесты и логи
+coverage/
+*.log
+npm-debug.log*
+
+# Системные
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+next-env.d.ts
