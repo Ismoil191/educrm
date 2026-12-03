@@ -145,10 +145,27 @@ export async function linkParent(chatId: number, code: string): Promise<string> 
     .from("parent_telegram_links")
     .upsert({ student_id: student.id, chat_id: chatId }, { onConflict: "student_id,chat_id" });
   if (error) return "Не удалось привязать. Попробуйте позже.";
-  return `✅ Вы подписаны на уведомления о студенте: <b>${escapeHtml(student.full_name)}</b>.\n\nКоманды:\n/schedule — расписание\n/debt — долг по оплате`;
+  return `✅ Вы подписаны на уведомления о студенте: <b>${escapeHtml(student.full_name)}</b>.\n\nКоманды:\n/schedule — расписание\n/debt — долг по оплате\n/stop — отписаться от студента`;
 }
 
-async function linkedStudents(chatId: number) {
+/**
+ * /stop — отписка этого чата от одного студента. Удаляется только пара (этот chat_id, студент):
+ * подделанная кнопка с чужим id ничего не удалит. Возвращает имя студента или null, если привязки не было.
+ */
+export async function unlinkParent(chatId: number, studentId: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("parent_telegram_links")
+    .delete()
+    .eq("chat_id", chatId)
+    .eq("student_id", studentId)
+    .select("students(full_name)");
+  if (!data?.length) return null;
+  return (data[0].students as unknown as { full_name: string } | null)?.full_name ?? "";
+}
+
+/** Студенты, к которым привязан этот чат. */
+export async function linkedStudents(chatId: number) {
   const admin = createAdminClient();
   const { data } = await admin.from("parent_telegram_links").select("student_id, students(full_name)").eq("chat_id", chatId);
   return (data ?? []).map((l) => ({
