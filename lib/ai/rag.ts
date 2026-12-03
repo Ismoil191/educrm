@@ -7,8 +7,7 @@ import { embedDocuments, embedQuery } from "./provider";
 // RAG-консультант (SPEC п. 6).
 
 export const MIN_SIMILARITY = Number(process.env.RAG_MIN_SIMILARITY || 0.55);
-export const NO_ANSWER =
-  "В материалах центра нет ответа на этот вопрос. Оставьте заявку — менеджер свяжется с вами.";
+export { NO_ANSWER } from "./answer";
 
 /** Извлечение текста из PDF / TXT / MD. */
 export async function extractFileText(file: File): Promise<string> {
