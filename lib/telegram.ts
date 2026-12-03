@@ -2,9 +2,11 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate, formatMoney, formatTime } from "@/lib/format";
 import { WEEKDAYS } from "@/lib/schedule";
+import { escapeHtml, leadNotificationText, parseChatIds, type LeadNotice } from "@/lib/telegram-leads";
 
-// Telegram-бот для родителей (SPEC п. 7.2). Service role — разрешённое место №3 (SPEC п. 4).
-// Бот отдаёт данные ТОЛЬКО того студента, к которому привязан chat_id.
+// Telegram-бот: родители (SPEC п. 7.2) и приём заявок (SPEC п. 7.3).
+// Service role — разрешённое место №3 (SPEC п. 4).
+// Родителю бот отдаёт данные ТОЛЬКО того студента, к которому привязан chat_id.
 
 export function isTelegramConfigured() {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN);
@@ -21,8 +23,93 @@ export async function sendTelegramMessage(chatId: number | string, text: string)
   return res.ok;
 }
 
-function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// ---------- Заявки через бота и уведомления менеджерам (SPEC п. 7.3) ----------
+
+/** Разослать сообщение в чаты менеджеров из TELEGRAM_MANAGER_CHAT_IDS. Ошибки не пробрасывает. */
+export async function notifyManagers(text: string): Promise<number> {
+  const chatIds = parseChatIds(process.env.TELEGRAM_MANAGER_CHAT_IDS);
+  if (!isTelegramConfigured() || chatIds.length === 0) return 0;
+  let sent = 0;
+  for (const id of chatIds) {
+    try {
+      if (await sendTelegramMessage(id, text)) sent++;
+    } catch {
+      // сбой Telegram не должен ломать создание заявки
+    }
+  }
+  return sent;
+}
+
+/** Уведомление менеджерам о новой заявке. */
+export function notifyManagersAboutLead(lead: LeadNotice): Promise<number> {
+  return notifyManagers(leadNotificationText(lead));
+}
+
+export async function activeCourses(): Promise<{ id: string; name: string }[]> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("courses").select("id, name").eq("is_active", true).order("name");
+  return data ?? [];
+}
+
+/**
+ * Лид из контакта Telegram (источник «telegram», этап «Новый»).
+ * Повторная заявка с того же номера за сутки, пока лид в этапе «Новый», новую запись не создаёт.
+ */
+export async function createTelegramLead(input: {
+  fullName: string;
+  phone: string;
+  username?: string | null;
+}): Promise<{ id: string; isNew: boolean } | null> {
+  const admin = createAdminClient();
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { data: existing } = await admin
+    .from("leads")
+    .select("id")
+    .eq("phone", input.phone)
+    .eq("status", "new")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (existing) return { id: existing.id, isNew: false };
+
+  const { data, error } = await admin
+    .from("leads")
+    .insert({
+      full_name: input.fullName,
+      phone: input.phone,
+      source: "telegram",
+      status: "new",
+      notes: input.username ? `Заявка из Telegram-бота, @${input.username}` : "Заявка из Telegram-бота",
+    })
+    .select("id")
+    .single();
+  if (error || !data) return null;
+  return { id: data.id, isNew: true };
+}
+
+/**
+ * Курс для заявки из бота. Меняем только лид из Telegram в этапе «Новый» без курса —
+ * подделанная кнопка не изменит лид, с которым уже работает менеджер.
+ */
+export async function setTelegramLeadCourse(
+  leadId: string,
+  coursePrefix: string | null,
+): Promise<{ fullName: string; courseName: string | null } | null> {
+  const admin = createAdminClient();
+  const { data: lead } = await admin
+    .from("leads")
+    .select("id, full_name, source, status, course_id")
+    .eq("id", leadId)
+    .maybeSingle();
+  if (!lead || lead.source !== "telegram" || lead.status !== "new" || lead.course_id) return null;
+  if (!coursePrefix) return { fullName: lead.full_name, courseName: null };
+
+  const course = (await activeCourses()).find((c) => c.id.startsWith(coursePrefix));
+  if (!course) return null;
+  const { error } = await admin.from("leads").update({ course_id: course.id }).eq("id", lead.id);
+  if (error) return null;
+  return { fullName: lead.full_name, courseName: course.name };
 }
 
 /** Уведомить всех привязанных родителей о пропуске. Возвращает число отправленных сообщений. */
