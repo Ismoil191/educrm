@@ -23,12 +23,12 @@ export default async function GroupsPage() {
   let dialog: React.ReactNode = null;
   if (user.role === "admin") {
     const [{ data: courses }, { data: teachers }] = await Promise.all([
-      supabase.from("courses").select("id, name").eq("is_active", true).order("name"),
+      supabase.from("courses").select("id, name, duration_months").eq("is_active", true).order("name"),
       supabase.from("profiles").select("id, full_name").eq("role", "teacher").order("full_name"),
     ]);
     dialog = (
       <GroupDialog
-        courses={(courses ?? []).map((c) => ({ value: c.id, label: c.name }))}
+        courses={(courses ?? []).map((c) => ({ value: c.id, label: c.name, months: c.duration_months }))}
         teachers={(teachers ?? []).map((t) => ({ value: t.id, label: t.full_name }))}
       />
     );
