@@ -6,10 +6,32 @@ import {
   normalizePhone,
   parseChatIds,
   parseCourseCallback,
+  parseUnlinkCallback,
+  unlinkCallbackData,
 } from "@/lib/telegram-leads";
 
 const LEAD = "3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b";
 const COURSE = "a44f5e2e-7b1c-4532-94ce-fce3075c5e49";
+
+describe("отписка родителя /stop (SPEC п. 7.2)", () => {
+  const STUDENT = "0f062bfa-c92d-4880-b136-531cd05d48e5";
+
+  it("кнопка студента разбирается обратно и укладывается в 64 байта", () => {
+    const data = unlinkCallbackData(STUDENT);
+    expect(Buffer.byteLength(data)).toBeLessThanOrEqual(64);
+    expect(parseUnlinkCallback(data)).toEqual({ studentId: STUDENT });
+  });
+
+  it("кнопка «Отмена»", () => {
+    expect(parseUnlinkCallback(unlinkCallbackData(null))).toEqual({ cancel: true });
+  });
+
+  it("подделанные данные отклоняются", () => {
+    expect(parseUnlinkCallback("unlink:'; drop table students")).toBeNull();
+    expect(parseUnlinkCallback("unlink:")).toBeNull();
+    expect(parseUnlinkCallback(`lead:${STUDENT}:none`)).toBeNull();
+  });
+});
 
 describe("заявки через Telegram (SPEC п. 7.3)", () => {
   it("chat_id менеджеров: запятые и пробелы, мусор и повторы отбрасываются", () => {

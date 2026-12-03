@@ -4,12 +4,22 @@ import {
   createTelegramLead,
   debtText,
   linkParent,
+  linkedStudents,
   notifyManagers,
   notifyManagersAboutLead,
   scheduleText,
   setTelegramLeadCourse,
+  unlinkParent,
 } from "@/lib/telegram";
-import { contactFullName, courseCallbackData, escapeHtml, normalizePhone, parseCourseCallback } from "@/lib/telegram-leads";
+import {
+  contactFullName,
+  courseCallbackData,
+  escapeHtml,
+  normalizePhone,
+  parseCourseCallback,
+  parseUnlinkCallback,
+  unlinkCallbackData,
+} from "@/lib/telegram-leads";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const maxDuration = 30;
@@ -26,6 +36,7 @@ const HELP = [
   "/start КОД — привязать ребёнка (код выдаёт администратор)",
   "/schedule — расписание",
   "/debt — долг по оплате",
+  "/stop — отписаться от уведомлений о студенте",
 ].join("\n");
 
 let handler: ((req: Request) => Promise<Response>) | null = null;
@@ -63,6 +74,37 @@ function getHandler() {
   bot.command("schedule", async (ctx) => ctx.reply(await scheduleText(ctx.chat.id), html));
   bot.command("debt", async (ctx) => ctx.reply(await debtText(ctx.chat.id), html));
   bot.command("help", (ctx) => ctx.reply(HELP));
+
+  // /stop — родитель выбирает, от какого студента отписаться (SPEC п. 7.2)
+  bot.command("stop", async (ctx) => {
+    const students = await linkedStudents(ctx.chat.id);
+    if (!students.length) {
+      await ctx.reply("Вы ни на кого не подписаны. Чтобы подписаться, отправьте /start КОД.");
+      return;
+    }
+    const kb = new InlineKeyboard();
+    for (const s of students) kb.text(`❌ ${s.name}`, unlinkCallbackData(s.id)).row();
+    kb.text("Отмена", unlinkCallbackData(null));
+    await ctx.reply("От уведомлений о каком студенте отписаться?", { reply_markup: kb });
+  });
+
+  bot.callbackQuery(/^unlink:/, async (ctx) => {
+    const parsed = parseUnlinkCallback(ctx.callbackQuery.data);
+    await ctx.answerCallbackQuery();
+    if (!parsed || "cancel" in parsed) {
+      await ctx.editMessageText("Хорошо, подписки не изменились.").catch(() => {});
+      return;
+    }
+    const name = await unlinkParent(ctx.chat?.id ?? 0, parsed.studentId);
+    await ctx
+      .editMessageText(
+        name === null
+          ? "Вы уже отписаны от этого студента."
+          : `✅ Вы отписались от уведомлений о студенте <b>${escapeHtml(name)}</b>.\nЧтобы подписаться снова, отправьте /start КОД.`,
+        html,
+      )
+      .catch(() => {});
+  });
   // chat_id нужен админу, чтобы включить уведомления о заявках (TELEGRAM_MANAGER_CHAT_IDS)
   bot.command("id", (ctx) =>
     ctx.reply(

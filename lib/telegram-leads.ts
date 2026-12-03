@@ -63,3 +63,19 @@ export function leadNotificationText(lead: LeadNotice): string {
   if (lead.telegramUsername) lines.push(`💬 Telegram: @${escapeHtml(lead.telegramUsername)}`);
   return lines.join("\n");
 }
+
+// Отписка родителя от уведомлений о ребёнке (SPEC п. 7.2): кнопки команды /stop.
+// «unlink:» + uuid = 43 байта — укладывается в лимит Telegram 64 байта.
+export const UNLINK_CANCEL = "cancel";
+
+export function unlinkCallbackData(studentId: string | null): string {
+  return `unlink:${studentId ?? UNLINK_CANCEL}`;
+}
+
+/** Разбор кнопки /stop: id студента, «отмена» или null для подделанных данных. */
+export function parseUnlinkCallback(data: string): { studentId: string } | { cancel: true } | null {
+  const m = /^unlink:(.+)$/.exec(data);
+  if (!m) return null;
+  if (m[1] === UNLINK_CANCEL) return { cancel: true };
+  return UUID.test(m[1]) ? { studentId: m[1] } : null;
+}
