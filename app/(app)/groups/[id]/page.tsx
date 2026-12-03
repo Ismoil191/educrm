@@ -86,7 +86,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   let studentOptions: { value: string; label: string }[] = [];
   if (isAdmin) {
     const [{ data: courses }, { data: teachers }, { data: rooms }] = await Promise.all([
-      supabase.from("courses").select("id, name").order("name"),
+      supabase.from("courses").select("id, name, duration_months").order("name"),
       supabase.from("profiles").select("id, full_name").eq("role", "teacher").order("full_name"),
       supabase.from("rooms").select("id, name").order("name"),
     ]);
@@ -94,7 +94,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     groupDialog = (
       <GroupDialog
         group={group}
-        courses={(courses ?? []).map((c) => ({ value: c.id, label: c.name }))}
+        courses={(courses ?? []).map((c) => ({ value: c.id, label: c.name, months: c.duration_months }))}
         teachers={(teachers ?? []).map((t) => ({ value: t.id, label: t.full_name }))}
       />
     );

@@ -36,6 +36,23 @@ export function addDays(iso: string, n: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+/**
+ * Дата окончания курса: начало + n месяцев − 1 день (01.09.2026 + 6 мес. → 28.02.2027).
+ * Если такого числа в последнем месяце нет (31.01 + 1 мес.), курс заканчивается последним днём этого месяца.
+ * Неполные данные (нет даты или длительности) → null.
+ */
+export function courseEndDate(start: string, months: number): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isInteger(months) || months <= 0) return null;
+  const [y, m, d] = start.split("-").map(Number);
+  const idx = y * 12 + (m - 1) + months;
+  const ty = Math.floor(idx / 12);
+  const tm = (idx % 12) + 1;
+  const daysInMonth = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+  const mm = String(tm).padStart(2, "0");
+  if (d > daysInMonth) return `${ty}-${mm}-${daysInMonth}`;
+  return addDays(`${ty}-${mm}-${String(d).padStart(2, "0")}`, -1);
+}
+
 /** Первый день месяца со сдвигом на n месяцев. */
 export function monthStart(iso: string, shiftMonths = 0): string {
   const idx = monthIndex(iso) + shiftMonths;
