@@ -2,6 +2,20 @@ import { describe, expect, it } from "vitest";
 import { formatDate, formatMoney } from "@/lib/format";
 import { chunkText } from "@/lib/ai/chunk";
 import { weekdayOf } from "@/lib/dates";
+import { isNoAnswer, NO_ANSWER } from "@/lib/ai/answer";
+
+describe("ответ консультанта «нет ответа» (SPEC п. 6)", () => {
+  it("узнаёт ответ «нет ответа» в любом оформлении", () => {
+    expect(isNoAnswer(NO_ANSWER)).toBe(true);
+    expect(isNoAnswer(`«${NO_ANSWER}»`)).toBe(true);
+    expect(isNoAnswer("  в материалах центра НЕТ ответа на этот вопрос.")).toBe(true);
+  });
+
+  it("обычный ответ — не «нет ответа»", () => {
+    expect(isNoAnswer("Курс Python стоит 500 000 сум в месяц.")).toBe(false);
+    expect(isNoAnswer("")).toBe(false);
+  });
+});
 
 describe("форматирование (DESIGN п. 1)", () => {
   it("деньги: пробел между тысячами", () => {

@@ -91,8 +91,12 @@ export function Chat({
             <div className="max-w-[85%] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">{greeting}</div>
           </div>
         )}
-        {messages.map((m) =>
-          m.role === "user" ? (
+        {messages.map((m, i) => {
+          const text = messageText(m);
+          const waiting = busy && i === messages.length - 1;
+          // Ответ без текста и без ожидания — модель упала. Пустой пузырь не показываем: ниже выводится ошибка.
+          if (m.role !== "user" && !text && !waiting) return null;
+          return m.role === "user" ? (
             <div key={m.id} className="flex justify-end">
               <div className="max-w-[85%] rounded-xl bg-indigo-600 px-3 py-2 text-sm whitespace-pre-wrap text-white">
                 {messageText(m)}
@@ -102,7 +106,7 @@ export function Chat({
             <div key={m.id} className="flex gap-2">
               <Bot className="mt-1 size-5 shrink-0 text-indigo-600" />
               <div className="max-w-[85%] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
-                {messageText(m) ? <RichText text={messageText(m)} /> : <span className="text-slate-400">ищу данные…</span>}
+                {text ? <RichText text={text} /> : <span className="text-slate-400">ищу данные…</span>}
                 {showSources && sourcesOf(m).length > 0 && (
                   <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-500">
                     Источники: {sourcesOf(m).join(", ")}
@@ -110,8 +114,8 @@ export function Chat({
                 )}
               </div>
             </div>
-          ),
-        )}
+          );
+        })}
         {status === "submitted" && (
           <div className="flex gap-2 text-sm text-slate-500">
             <Bot className="size-5 text-indigo-600" /> печатает…
