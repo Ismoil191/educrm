@@ -6,7 +6,7 @@
 
 - Требования — [`PRD.md`](PRD.md) · Техническая спецификация — [`SPEC.md`](SPEC.md) · Дизайн — [`DESIGN.md`](DESIGN.md) · Правила для агента — [`CLAUDE.md`](CLAUDE.md) · Журнал промптов — [`PROMPTS.md`](PROMPTS.md)
 
-**Демо:** _ссылка на Vercel_ · Демо-аккаунты (пароль `Demo12345!`):
+**Демо:** https://educrm-puce.vercel.app · Демо-аккаунты (пароль `Demo12345!`):
 
 | Роль | Email | Что увидит |
 |---|---|---|
