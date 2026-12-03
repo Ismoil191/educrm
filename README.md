@@ -24,7 +24,7 @@ Next.js 16 (App Router) + TypeScript · Tailwind CSS 4 + shadcn/ui + Recharts ·
 ## Запуск локально
 
 1. **Supabase.** Создайте проект на [supabase.com](https://supabase.com). В *SQL Editor* выполните по порядку файлы из `supabase/migrations/`:
-   `0001_tables.sql` → `0002_functions_views.sql` → `0003_rls_policies.sql` → `0004_storage.sql`
+   `0001_tables.sql` → `0002_functions_views.sql` → `0003_rls_policies.sql` → `0004_storage.sql` → `0005_table_grants.sql`
    (или `supabase link` + `supabase db push`, если установлен Supabase CLI).
    В *Authentication → Sign In / Providers* **выключите «Allow new users to sign up»** — пользователей создаёт админ.
 2. **Переменные окружения.** Скопируйте `.env.example` в `.env.local` и заполните (Supabase → *Project Settings → API*; ключ Gemini — [aistudio.google.com/apikey](https://aistudio.google.com/apikey)).
