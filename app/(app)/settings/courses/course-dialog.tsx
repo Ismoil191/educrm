@@ -34,7 +34,7 @@ export function CourseDialog({ course }: { course?: Course }) {
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Цена в месяц, сум" htmlFor="price">
-          <Input id="price" name="price_per_month" type="number" min={1} step="1000" defaultValue={course?.price_per_month} required />
+          <Input id="price" name="price_per_month" type="number" min={1} step={1} defaultValue={course?.price_per_month} required />
         </Field>
         <Field label="Длительность, мес." htmlFor="duration">
           <Input id="duration" name="duration_months" type="number" min={1} step={1} defaultValue={course?.duration_months} required />

@@ -55,7 +55,7 @@ export function PaymentDialog({
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Сумма, сум" htmlFor="p-amount">
-          <Input id="p-amount" name="amount" type="number" min={1} step="1000" required />
+          <Input id="p-amount" name="amount" type="number" min={1} step={1} required />
         </Field>
         <Field label="Дата" htmlFor="p-date">
           <Input id="p-date" name="paid_at" type="date" defaultValue={todayISO()} required />
